@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ticket Update App</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container mt-5">
+
+<div class="card shadow">
+
+<div class="card-header bg-primary text-white">
+<h4>Ticket Update Management</h4>
+</div>
+
+<div class="card-body">
+
+<!-- SEARCH -->
+<div class="row mb-3">
+
+<div class="col-md-8">
+<input type="text"
+       class="form-control"
+       id="ticket_number"
+       placeholder="Ticket ID">
+</div>
+
+<div class="col-md-4">
+<button class="btn btn-primary w-100" id="searchBtn">
+    Search
+</button>
+</div>
+
+</div>
+
+<hr>
+
+<!-- VIEW -->
+<h5>Ticket Data</h5>
+
+<div class="row mb-3">
+
+<div class="col-md-4">
+
+<label class="form-label fw-semibold">
+    Ticket ID
+</label>
+
+<input class="form-control"
+       id="view_ticket"
+       readonly>
+
+</div>
+
+<div class="col-md-4">
+
+<label class="form-label fw-semibold">
+    Priority
+</label>
+
+<input class="form-control"
+       id="view_priority"
+       readonly>
+
+</div>
+
+<div class="col-md-4">
+
+<label class="form-label fw-semibold">
+    Impact
+</label>
+
+<input class="form-control"
+       id="view_impact"
+       readonly>
+
+</div>
+
+</div>
+
+<label class="form-label fw-semibold">
+    Subject
+</label>
+
+<textarea class="form-control mb-3"
+          id="view_subject"
+          rows="2"
+          readonly></textarea>
+
+<hr>
+
+<!-- UPDATE -->
+<h5>Update Ticket</h5>
+
+<div class="row">
+
+<div class="col-md-6">
+
+<label class="form-label fw-semibold">
+    Priority
+</label>
+
+<select class="form-select" id="priority_name">
+
+<option value="">-- Priority --</option>
+
+<option value="HIGH">HIGH</option>
+<option value="MEDIUM">MEDIUM</option>
+<option value="LOW">LOW</option>
+<option value="CRITICAL">CRITICAL</option>
+
+<option value="CRQ - HIGH">CRQ - HIGH</option>
+<option value="CRQ - MEDIUM">CRQ - MEDIUM</option>
+<option value="CRQ - LOW">CRQ - LOW</option>
+<option value="CRQ - CRITICAL">CRQ - CRITICAL</option>
+
+<option value="INC - HIGH">INC - HIGH</option>
+<option value="INC - MEDIUM">INC - MEDIUM</option>
+<option value="INC - LOW">INC - LOW</option>
+<option value="INC - CRITICAL">INC - CRITICAL</option>
+
+</select>
+
+</div>
+
+<div class="col-md-6">
+
+<label class="form-label fw-semibold">
+    Impact
+</label>
+
+<select class="form-select" id="impact_name">
+
+<option value="">-- Impact --</option>
+
+<option value="CRITICAL">CRITICAL</option>
+<option value="HIGH">HIGH</option>
+<option value="MEDIUM">MEDIUM</option>
+<option value="LOW">LOW</option>
+
+</select>
+
+</div>
+
+</div>
+
+<br>
+
+<button class="btn btn-success w-100"
+        id="updateBtn"
+        disabled>
+    Update Ticket
+</button>
+
+</div>
+</div>
+</div>
+
+<!-- SUCCESS TOAST -->
+<div id="successOverlay">
+
+<div class="d-flex align-items-center gap-3">
+
+<div style="font-size:28px;">
+✅
+</div>
+
+<div>
+<div><strong>Update berhasil</strong></div>
+<small>Data ticket berhasil diperbarui</small>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let ticket_id_global = "";
+let is_loaded = false;
+
+const searchBtn = document.getElementById("searchBtn");
+const updateBtn = document.getElementById("updateBtn");
+
+const ticketInput = document.getElementById("ticket_number");
+
+const viewTicket = document.getElementById("view_ticket");
+const viewPriority = document.getElementById("view_priority");
+const viewImpact = document.getElementById("view_impact");
+const viewSubject = document.getElementById("view_subject");
+
+const prioritySelect = document.getElementById("priority_name");
+const impactSelect = document.getElementById("impact_name");
+
+
+/* ================= RESET ================= */
+
+function resetForm(){
+
+    ticket_id_global = "";
+    is_loaded = false;
+
+    ticketInput.value = "";
+
+    viewTicket.value = "";
+    viewPriority.value = "";
+    viewImpact.value = "";
+    viewSubject.value = "";
+
+    prioritySelect.value = "";
+    impactSelect.value = "";
+
+    updateBtn.disabled = true;
+}
+
+
+/* ================= SEARCH ================= */
+
+searchBtn.addEventListener("click", async () => {
+
+    const ticket_id = ticketInput.value.trim();
+
+    if(!ticket_id){
+        return alert("Ticket ID wajib diisi");
+    }
+
+    searchBtn.disabled = true;
+    searchBtn.innerHTML = `
+        <span class="spinner-border spinner-border-sm"></span>
+        Searching...
+    `;
+
+    try{
+
+        const res = await fetch("/search_ticket", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({
+                ticket_id
+            })
+        });
+
+        const result = await res.json();
+
+        if(result.status !== "success"){
+            alert(result.message);
+            return;
+        }
+
+        const d = result.data;
+
+        ticket_id_global = d.ticket_id;
+        is_loaded = true;
+
+        viewTicket.value = d.ticket_id;
+        viewPriority.value = d.priority_name;
+        viewImpact.value = d.impact_name;
+        viewSubject.value = d.subject;
+
+        prioritySelect.value = d.priority_name;
+        impactSelect.value = d.impact_name;
+
+        updateBtn.disabled = false;
+
+    }catch(err){
+
+        alert("Terjadi error");
+
+    }finally{
+
+        searchBtn.disabled = false;
+        searchBtn.innerHTML = "Search";
+
+    }
+
+});
+
+
+/* ================= UPDATE ================= */
+
+updateBtn.addEventListener("click", async () => {
+
+    if(!is_loaded){
+        return alert("Search dulu ticket");
+    }
+
+    const priority_name = prioritySelect.value;
+    const impact_name = impactSelect.value;
+
+    const priorityMap = {
+        HIGH:1,
+        MEDIUM:2,
+        LOW:3,
+        CRITICAL:4,
+
+        "CRQ - HIGH":5,
+        "CRQ - MEDIUM":6,
+        "CRQ - LOW":7,
+        "CRQ - CRITICAL":8,
+
+        "INC - HIGH":9,
+        "INC - MEDIUM":10,
+        "INC - LOW":11,
+        "INC - CRITICAL":12
+    };
+
+    const impactMap = {
+        CRITICAL:1,
+        HIGH:2,
+        MEDIUM:3,
+        LOW:4
+    };
+
+    updateBtn.disabled = true;
+
+    updateBtn.innerHTML = `
+        <span class="spinner-border spinner-border-sm"></span>
+        Updating...
+    `;
+
+    try{
+
+        const res = await fetch("/update_ticket", {
+
+            method:"POST",
+
+            headers:{
+                "Content-Type":"application/json"
+            },
+
+            body:JSON.stringify({
+
+                ticket_id:ticket_id_global,
+
+                priority_id:priorityMap[priority_name],
+                priority_name,
+
+                impact_id:impactMap[impact_name],
+                impact_name
+
+            })
+
+        });
+
+        const result = await res.json();
+
+        if(result.status !== "success"){
+
+            alert(result.message);
+
+            updateBtn.disabled = false;
+            updateBtn.innerHTML = "Update Ticket";
+
+            return;
+        }
+
+        const overlay = document.getElementById("successOverlay");
+
+        overlay.style.display = "block";
+
+        setTimeout(() => {
+            overlay.style.display = "none";
+        }, 2500);
+
+        resetForm();
+
+    }catch(err){
+
+        alert("Terjadi error");
+
+    }finally{
+
+        updateBtn.disabled = false;
+        updateBtn.innerHTML = "Update Ticket";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
